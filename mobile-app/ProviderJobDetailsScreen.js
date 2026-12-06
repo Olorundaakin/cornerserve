@@ -8,6 +8,7 @@ import {
   Alert,
 } from 'react-native';
 import { useJourney, setJobStage, formatNaira } from './journeyStore';
+import openWebPage from './openWebPage';
 
 const NAVY = '#102345';
 const ACCENT = '#0754B8';
@@ -77,7 +78,7 @@ export default function ProviderJobDetailsScreen({ navigation, route }) {
             party: job.customer,
           }),
       },
-      { text: 'Get Help', onPress: () => {} },
+      { text: 'Get Help', onPress: () => openWebPage('help') },
       { text: 'Cancel', style: 'cancel' },
     ]);
   };
@@ -136,7 +137,11 @@ export default function ProviderJobDetailsScreen({ navigation, route }) {
         {/* Customer information */}
         <Text style={styles.sectionLabel}>CUSTOMER INFORMATION</Text>
         <View style={styles.card}>
-          <View style={styles.customerRow}>
+          <TouchableOpacity
+            style={styles.customerRow}
+            activeOpacity={0.7}
+            onPress={() => navigation.navigate('CustomerProfileView', { customerId: job.id })}
+          >
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>{getInitials(job.customer)}</Text>
             </View>
@@ -149,7 +154,8 @@ export default function ProviderJobDetailsScreen({ navigation, route }) {
                 </View>
               )}
             </View>
-          </View>
+            <Text style={styles.cardChevron}>›</Text>
+          </TouchableOpacity>
           {job.conversationId && (
             <TouchableOpacity
               style={styles.primaryButton}
@@ -321,6 +327,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#444',
     lineHeight: 19,
+  },
+
+  cardChevron: {
+    fontSize: 28,
+    color: ACCENT,
+    marginLeft: 8,
   },
 
   sectionLabel: {

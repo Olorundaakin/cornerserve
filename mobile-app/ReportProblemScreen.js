@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { submitReport } from './reports';
 
 const NAVY = '#102345';
 const ACCENT = '#0754B8';
@@ -45,11 +46,6 @@ const securityIssues = [
   'Something else',
 ];
 
-// A reference number the user can quote when following up.
-// Real ticket numbers will come from the support system.
-const makeTicketRef = () =>
-  'CS-RPT-' + String(Math.floor(1 + Math.random() * 99999)).padStart(5, '0');
-
 const initialsOf = (name) =>
   String(name || '?')
     .split(' ')
@@ -69,6 +65,7 @@ const initialsOf = (name) =>
 //   })
 // With no booking, it works as a general "Report a Problem" form.
 // With kind: 'security', it works as "Report Suspicious Activity".
+// A submitted report is saved in reports.js, so it shows up in My Reports.
 export default function ReportProblemScreen({ navigation, route }) {
   const params = route?.params ?? {};
   const role = params.role ?? 'customer';
@@ -107,15 +104,26 @@ export default function ReportProblemScreen({ navigation, route }) {
       );
       return;
     }
-    // Real submission will create a support ticket linked to the booking.
+
+    // Save the report. Its ticket number is created by CornerServe, never typed by the user.
     // Safety concerns will be marked as priority.
-    // The ticket number is created by CornerServe, never typed by the user.
+    const report = submitReport({
+      role,
+      issue,
+      details: details.trim(),
+      bookingRef: hasBooking ? params.bookingRef : relatedRef.trim(),
+      service: params.service,
+      party: params.party,
+      isSafety,
+      kind: params.kind,
+    });
+
     navigation.replace('SupportConfirmation', {
       variant: 'report',
       role,
-      ticket: makeTicketRef(),
+      ticket: report.ticket,
       issue,
-      bookingRef: hasBooking ? params.bookingRef : relatedRef.trim() || undefined,
+      bookingRef: report.bookingRef ?? undefined,
       isSafety,
     });
   };
@@ -529,85 +537,5 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '700',
-  },
-
-  successWrap: {
-    flex: 1,
-    paddingHorizontal: 20,
-    paddingTop: 110,
-    alignItems: 'center',
-  },
-  checkCircle: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: '#2ecc71',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 18,
-  },
-  checkMark: {
-    color: '#ffffff',
-    fontSize: 38,
-    fontWeight: '700',
-  },
-  successTitle: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: NAVY,
-    marginBottom: 8,
-  },
-  successText: {
-    fontSize: 14,
-    color: MUTED,
-    textAlign: 'center',
-    lineHeight: 21,
-    paddingHorizontal: 16,
-    marginBottom: 26,
-  },
-  refCard: {
-    alignSelf: 'stretch',
-    backgroundColor: '#DCE7F5',
-    borderRadius: 16,
-    padding: 20,
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  refLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: MUTED,
-    letterSpacing: 1,
-    marginBottom: 8,
-  },
-  refValue: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    color: NAVY,
-    marginBottom: 6,
-  },
-  refBooking: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: ACCENT,
-    marginBottom: 8,
-  },
-  refHint: {
-    fontSize: 12,
-    color: MUTED,
-    textAlign: 'center',
-  },
-  priorityCard: {
-    alignSelf: 'stretch',
-    backgroundColor: '#fdf3d8',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 16,
-  },
-  priorityText: {
-    fontSize: 13,
-    color: '#7a5b00',
-    textAlign: 'center',
-    lineHeight: 19,
   },
 });

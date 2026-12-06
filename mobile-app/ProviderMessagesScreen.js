@@ -6,8 +6,8 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Alert,
 } from 'react-native';
+import { useBlocklist } from './blocklist';
 
 const NAVY = '#102345';
 const ACCENT = '#0754B8';
@@ -58,7 +58,8 @@ const initialConversations = [
   },
 ];
 
-// Which chat each conversation opens (the keys are in conversations.js).
+// Which chat each conversation opens (the keys are in conversations.js). The same ids are
+// used for the customer's profile (customers.js).
 const chatIds = {
   'Sarah Johnson': 'sarah',
   'Michael Ade': 'michael',
@@ -69,9 +70,7 @@ export default function ProviderMessagesScreen({ navigation }) {
   const [activeTab, setActiveTab] = useState('All');
   const [search, setSearch] = useState('');
   const [conversations, setConversations] = useState(initialConversations);
-
-  const comingSoon = (title) =>
-    Alert.alert(title, 'This screen is coming soon.');
+  const blocklist = useBlocklist();
 
   const openConversation = (conv) => {
     // Opening a conversation marks it as read.
@@ -83,7 +82,13 @@ export default function ProviderMessagesScreen({ navigation }) {
     navigation.navigate('ProviderChat', { conversationId: chatIds[conv.name] ?? 'sarah' });
   };
 
+  // Tapping the customer's picture or name opens their profile instead of the chat
+  const openProfile = (conv) => {
+    navigation.navigate('CustomerProfileView', { customerId: chatIds[conv.name] ?? 'sarah' });
+  };
+
   const visible = conversations.filter((c) => {
+    if (blocklist.customers.includes(chatIds[c.name])) return false; // blocked customers
     if (activeTab === 'Unread' && c.unread === 0) return false;
     // Bookings = conversations about a booked job (confirmed or completed).
     if (activeTab === 'Bookings' && c.status === 'Awaiting Response') return false;
@@ -156,13 +161,23 @@ export default function ProviderMessagesScreen({ navigation }) {
                 activeOpacity={0.7}
                 onPress={() => openConversation(conv)}
               >
-                <View style={styles.avatar}>
+                <TouchableOpacity
+                  style={styles.avatar}
+                  activeOpacity={0.7}
+                  onPress={() => openProfile(conv)}
+                >
                   <Text style={styles.avatarText}>{conv.initials}</Text>
-                </View>
+                </TouchableOpacity>
 
                 <View style={styles.rowBody}>
                   <View style={styles.rowTop}>
-                    <Text style={styles.name}>{conv.name}</Text>
+                    <TouchableOpacity
+                      style={{ flexShrink: 1 }}
+                      activeOpacity={0.7}
+                      onPress={() => openProfile(conv)}
+                    >
+                      <Text style={styles.name}>{conv.name}</Text>
+                    </TouchableOpacity>
                     <Text style={[styles.time, conv.unread > 0 && styles.timeUnread]}>
                       {conv.time}
                     </Text>

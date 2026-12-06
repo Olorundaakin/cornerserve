@@ -6,6 +6,7 @@
 //
 // Only ACTIVE services are listed (a deactivated service is hidden from customers).
 // Reviews and work samples must come from real completed jobs, never stock content.
+import { useJourney, getJourneyState } from './journeyStore';
 
 export const providers = {
   john: {
@@ -92,13 +93,55 @@ export const providers = {
   },
 };
 
+// Adds the reviews customers have left in the app to a provider: the new reviews go at
+// the top of the list, and the review count and the average rating are updated.
+export const withLiveReviews = (provider, liveReviews = []) => {
+  const mine = liveReviews.filter((r) => r.providerId === provider.id);
+  if (mine.length === 0) return provider;
+
+  const count = provider.reviewCount + mine.length;
+  const total =
+    provider.rating * provider.reviewCount + mine.reduce((sum, r) => sum + r.stars, 0);
+
+  return {
+    ...provider,
+    reviewCount: count,
+    rating: Math.round((total / count) * 10) / 10,
+    reviews: [
+      ...mine.map((r) => ({
+        id: r.id,
+        name: r.name,
+        stars: r.stars,
+        text: r.text,
+        date: r.date,
+      })),
+      ...provider.reviews,
+    ],
+  };
+};
+
 // Finds a provider from the screen's parameters. The Explore screen only sends the
 // provider's name, so names work too. With nothing given, it shows John.
+// The result includes any reviews left in the app.
 export const findProvider = (params = {}) => {
-  if (params.providerId && providers[params.providerId]) return providers[params.providerId];
-  if (params.name) {
+  let found = providers.john;
+  if (params.providerId && providers[params.providerId]) {
+    found = providers[params.providerId];
+  } else if (params.name) {
     const match = Object.values(providers).find((p) => p.name === params.name);
-    if (match) return match;
+    if (match) found = match;
   }
-  return providers.john;
+  return withLiveReviews(found, getJourneyState().reviews);
 };
+
+// For screens that list providers: all the providers, with live reviews, which update
+// as soon as a customer leaves a review.
+//   const live = useLiveProviders();   Object.values(live)   live.john
+export function useLiveProviders() {
+  const { reviews } = useJourney();
+  const result = {};
+  Object.keys(providers).forEach((key) => {
+    result[key] = withLiveReviews(providers[key], reviews);
+  });
+  return result;
+}

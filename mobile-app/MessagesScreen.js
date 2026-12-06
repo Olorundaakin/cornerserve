@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { useJourney } from './journeyStore';
 import { useAccountMode, isOwnListing } from './accountMode';
+import { useBlocklist } from './blocklist';
 import SearchBar from './SearchBar';
 
 const NAVY = '#102345';
@@ -56,6 +57,7 @@ export default function MessagesScreen({ navigation }) {
   const [search, setSearch] = useState('');
   const { quotes, requests } = useJourney();
   const account = useAccountMode();
+  const blocklist = useBlocklist();
 
   // John's status follows the journey, so it always matches Bookings and the chat
   const johnStatus = () => {
@@ -84,6 +86,7 @@ export default function MessagesScreen({ navigation }) {
   const visible = conversations.filter(
     (c) =>
       !isOwnListing(account, c.chatId) &&
+      !blocklist.providers.includes(c.chatId) &&
       (text === '' ||
       c.name.toLowerCase().includes(text) ||
       c.lastMessage.toLowerCase().includes(text))

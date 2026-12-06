@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useJourney, sendRequest, canSendRequest, formatNaira } from './journeyStore';
 import { useAccountMode, isOwnListing } from './accountMode';
+import { useBlocklist } from './blocklist';
 
 const NAVY = '#102345';
 const ACCENT = '#0754B8';
@@ -39,6 +40,7 @@ export default function RequestServiceScreen({ navigation, route }) {
 
   const { requests } = useJourney();
   const account = useAccountMode();
+  const blocklist = useBlocklist();
   // You cannot request your own service
   const ownListing = isOwnListing(account, providerId ?? (isJohn ? 'john' : undefined));
   const openRequest = isJohn && !canSendRequest(requests.sarah);
@@ -67,6 +69,12 @@ export default function RequestServiceScreen({ navigation, route }) {
   };
 
   const handleSendRequest = () => {
+    // If this provider has blocked this customer, the customer is only told the provider is
+    // not available, never that they were blocked.
+    if (isJohn && blocklist.customers.includes('sarah')) {
+      Alert.alert('Not available', 'This provider is not available for new requests right now.');
+      return;
+    }
     if (ownListing) {
       Alert.alert('This is your own service', "You can't request your own service as a customer.");
       return;

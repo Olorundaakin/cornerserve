@@ -6,6 +6,7 @@ import {
   StyleSheet,
   ScrollView,
 } from 'react-native';
+import { useReports, allReportsFor } from './reports';
 
 const NAVY = '#102345';
 const ACCENT = '#0754B8';
@@ -30,40 +31,17 @@ const emptyMessages = {
   Resolved: { title: 'No Resolved Reports', text: 'Reports that have been resolved will stay here.' },
 };
 
-// Sample content for the design, not real CornerServe data.
-// Every report has its own unique ticket number, and resolved reports stay in the list.
-const reports = [
-  {
-    id: '1',
-    ticket: 'CS-RPT-00125',
-    issue: 'Poor Service Quality',
-    booking: 'Kitchen Sink Repair',
-    submitted: '17 November 2026',
-    status: 'Under Review',
-  },
-  {
-    id: '2',
-    ticket: 'CS-RPT-00120',
-    issue: 'Payment Problem',
-    booking: 'Bathroom Pipe Repair',
-    submitted: '14 November 2026',
-    status: 'Resolved',
-  },
-  {
-    id: '3',
-    ticket: 'CS-RPT-00115',
-    issue: "Provider Didn't Show Up",
-    booking: 'House Cleaning',
-    submitted: '10 November 2026',
-    status: 'Received',
-  },
-];
-
 // How to open this screen:
 //   navigation.navigate('MyReports', { role: 'customer' or 'provider' })
+// The reports come from reports.js: the ones you send from this phone (newest first),
+// followed by the sample reports. Every report has its own unique ticket number, and
+// resolved reports stay in the list.
 export default function MyReportsScreen({ navigation, route }) {
   const role = route?.params?.role ?? 'customer';
   const [activeTab, setActiveTab] = useState('All');
+
+  const reportsState = useReports();
+  const reports = allReportsFor(reportsState, role);
 
   // A report waiting for a further review is still being looked at, so it shows under "Under Review".
   const visible = reports.filter(
@@ -127,7 +105,7 @@ export default function MyReportsScreen({ navigation, route }) {
             {visible.map((report) => {
               const chip = statusStyles[report.status] ?? statusStyles['Under Review'];
               return (
-                <View key={report.id} style={styles.card}>
+                <View key={report.ticket} style={styles.card}>
                   <View style={styles.cardTop}>
                     <Text style={styles.ticket}>{report.ticket}</Text>
                     <View style={[styles.chip, { backgroundColor: chip.bg }]}>

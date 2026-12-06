@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 
+import openWebPage from './openWebPage';
+
 export default function SignUpScreen({ navigation }) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -30,12 +32,11 @@ export default function SignUpScreen({ navigation }) {
     <ScrollView contentContainerStyle={styles.container}>
 
       <TouchableOpacity
-        style={styles.backButton}
-        onPress={() => navigation.goBack()}
+      style={styles.backButton}
+        onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.replace('Login')}
       >
         <Text style={styles.backArrow}>←</Text>
       </TouchableOpacity>
-
       <Text style={styles.title}>Create Your Account</Text>
       <Text style={styles.subtitle}>
         Join CornerServe and connect with trusted services near you.
@@ -129,9 +130,11 @@ export default function SignUpScreen({ navigation }) {
           {agreed && <Text style={styles.checkmark}>✓</Text>}
         </View>
         <Text style={styles.termsText}>
-          I agree to the <Text style={styles.link}>Terms of Service</Text> and{' '}
-          <Text style={styles.link}>Privacy Policy</Text>
-        </Text>
+  I agree to the{' '}
+  <Text style={styles.link} onPress={() => openWebPage('terms')}>Terms of Service</Text>
+  {' '}and{' '}
+  <Text style={styles.link} onPress={() => openWebPage('privacy')}>Privacy Policy</Text>
+</Text>
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.createButton} onPress={handleCreateAccount}>

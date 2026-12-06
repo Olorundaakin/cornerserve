@@ -59,6 +59,8 @@ const makeRequests = () => ({
     quote: null,
     paid: false,
     review: null,
+    completedCount: 0, // paid jobs, kept when a new request starts
+    closedAt: null, // when the request ended (paid, or declined), for the profile window
   },
   michael: {
     id: 'michael',
@@ -76,6 +78,8 @@ const makeRequests = () => ({
     quote: null,
     paid: false,
     review: null,
+    completedCount: 0, // paid jobs, kept when a new request starts
+    closedAt: null, // when the request ended (paid, or declined), for the profile window
   },
 });
 
@@ -84,6 +88,9 @@ const makeShared = () => ({
   quotes: { john: START_STATUS },
   requests: makeRequests(),
   requestOrder: ['sarah', 'michael'],
+  // Every review a customer has left for a provider, newest first. They stay here even
+  // when a new request starts, and they are shown on the provider's profile.
+  reviews: [],
 });
 
 // selectedRequestId is only about which request THIS phone is looking at,
@@ -119,6 +126,7 @@ const sharedPart = () => ({
   quotes: state.quotes,
   requests: state.requests,
   requestOrder: state.requestOrder,
+  reviews: state.reviews,
 });
 
 async function pushToServer() {
@@ -189,7 +197,7 @@ export function setQuoteStatus(providerId, status) {
       requests = { ...requests, sarah: { ...sarah, status: 'accepted', stage: 0 } };
     }
     if (status === 'declined') {
-      requests = { ...requests, sarah: { ...sarah, status: 'quote_declined' } };
+      requests = { ...requests, sarah: { ...sarah, status: 'quote_declined', closedAt: Date.now() } };
     }
   }
 
@@ -236,6 +244,7 @@ export function sendRequest(data) {
         quote: null,
         paid: false,
         review: null,
+        closedAt: null,
       },
     },
     quotes: { ...state.quotes, john: 'none' },
@@ -253,7 +262,7 @@ export function declineRequest(id) {
   const request = state.requests[id];
   if (!request) return;
   update({
-    requests: { ...state.requests, [id]: { ...request, status: 'declined' } },
+    requests: { ...state.requests, [id]: { ...request, status: 'declined', closedAt: Date.now() } },
     quotes: id === 'sarah' ? { ...state.quotes, john: 'unavailable' } : state.quotes,
   });
 }
@@ -264,11 +273,48 @@ export function setJobStage(id, stage) {
 
 // Customer side, after the provider marks the job as completed
 export function markPaid(id) {
-  updateRequest(id, { paid: true });
+  const request = state.requests[id];
+  if (!request || request.paid) return;
+  updateRequest(id, {
+    paid: true,
+    completedCount: (request.completedCount || 0) + 1,
+    closedAt: Date.now(),
+  });
 }
 
+// The request in this demo is Sarah's job with John, so the review is for John.
 export function submitReview(id, review) {
-  updateRequest(id, { review });
+  const request = state.requests[id];
+  if (!request) return;
+
+  // "Sarah Johnson" is shown as "Sarah J." on the profile, like the other reviews
+  const parts = request.customer.split(' ');
+  const name = parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
+  const date = new Date().toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  update({
+    requests: { ...state.requests, [id]: { ...request, review } },
+    reviews: [
+      {
+        id: 'review-' + Date.now(),
+        providerId: 'john',
+        name,
+        stars: review.rating,
+        text: review.text || '',
+        date,
+      },
+      ...(state.reviews || []),
+    ],
+  });
+}
+
+// For code that is not a screen (a screen should use useJourney instead)
+export function getJourneyState() {
+  return state;
 }
 
 // ---------------------------------------------------------------------------
@@ -308,6 +354,21 @@ export function jobTabFor(request) {
 // Pass the provider's stage and get the customer's step.
 export function customerTrackerStep(stage) {
   return [2, 3, 3, 4, 5][stage] ?? 2;
+}
+
+// A provider can open a customer's profile only while that customer has a request or
+// booking with them, and for a short time after it ends. Customers are never browsable.
+export const PROFILE_WINDOW_DAYS = 30;
+
+export function canViewCustomerProfile(request) {
+  if (!request) return true; // sample customers with no request in the app
+  if (request.status === 'draft') return false; // no interaction yet
+  const ended =
+    request.status === 'declined' ||
+    request.status === 'quote_declined' ||
+    (request.status === 'accepted' && request.paid);
+  if (!ended || !request.closedAt) return true;
+  return Date.now() - request.closedAt <= PROFILE_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 }
 
 // Use inside a screen: const { quotes, requests, requestOrder } = useJourney();

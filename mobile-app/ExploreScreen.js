@@ -7,9 +7,10 @@ import {
   StyleSheet,
   ScrollView,
 } from 'react-native';
-import { providers } from './providers';
+import { useLiveProviders } from './providers';
 import { useLocation } from './customerPrefs';
 import { useAccountMode, isOwnListing } from './accountMode';
+import { useBlocklist } from './blocklist';
 import SearchBar from './SearchBar';
 import FilterSheet from './FilterSheet';
 
@@ -99,6 +100,8 @@ const iconFor = (p) => {
 export default function ExploreScreen({ navigation, route }) {
   const { city } = useLocation();
   const account = useAccountMode();
+  const blocklist = useBlocklist();
+  const providers = useLiveProviders();
   const scrollRef = useRef(null);
   const [resultsY, setResultsY] = useState(0);
 
@@ -140,7 +143,7 @@ export default function ExploreScreen({ navigation, route }) {
   let list = Object.values(providers).filter(
     (p) =>
       p.location.toLowerCase().startsWith(city.toLowerCase()) &&
-      !isOwnListing(account, p.id)
+      !isOwnListing(account, p.id) && !blocklist.providers.includes(p.id)
   );
   if (selectedCategory && !text) {
     const c = selectedCategory.toLowerCase();

@@ -8,6 +8,8 @@ import {
   Alert,
 } from 'react-native';
 import { useAccountMode, isOwnListing } from './accountMode';
+import { useLiveProviders } from './providers';
+import { useBlocklist } from './blocklist';
 
 const NAVY = '#102345';
 const ACCENT = '#0754B8';
@@ -40,10 +42,15 @@ const sampleSaved = [
 
 export default function SavedProvidersScreen({ navigation }) {
   const account = useAccountMode();
+  const live = useLiveProviders();
+  const blocklist = useBlocklist();
   // Your own listing is never in your saved providers
   const [saved, setSaved] = useState(() =>
     sampleSaved.filter((p) => !isOwnListing(account, p.id))
   );
+
+  // Blocked providers are hidden from the saved list
+  const visibleSaved = saved.filter((p) => !blocklist.providers.includes(p.id));
 
   const handleRemove = (provider) => {
     Alert.alert('Remove from saved?', `${provider.name} will be removed from your saved providers.`, [
@@ -72,12 +79,12 @@ export default function SavedProvidersScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.pageSubtitle}>
-          {saved.length === 0
+          {visibleSaved.length === 0
             ? 'Providers you save will appear here.'
-            : `${saved.length} saved ${saved.length === 1 ? 'provider' : 'providers'} you can book again quickly.`}
+            : `${visibleSaved.length} saved ${visibleSaved.length === 1 ? 'provider' : 'providers'} you can book again quickly.`}
         </Text>
 
-        {saved.length === 0 ? (
+        {visibleSaved.length === 0 ? (
           <View style={styles.emptyState}>
             <Text style={styles.emptyIcon}>🤍</Text>
             <Text style={styles.emptyTitle}>No Saved Providers</Text>
@@ -93,7 +100,7 @@ export default function SavedProvidersScreen({ navigation }) {
             </TouchableOpacity>
           </View>
         ) : (
-          saved.map((p) => (
+          visibleSaved.map((p) => (
             <View key={p.id} style={styles.card}>
               <View style={styles.cardTop}>
                 <View style={{ flex: 1, paddingRight: 10 }}>
@@ -110,7 +117,7 @@ export default function SavedProvidersScreen({ navigation }) {
               </View>
 
               <Text style={styles.detailText}>
-                ⭐ {p.rating} ({p.reviews} reviews) · 📍 {p.distance}
+                ⭐ {live[p.id]?.rating ?? p.rating} ({live[p.id]?.reviewCount ?? p.reviews} reviews) · 📍 {p.distance}
               </Text>
               <View style={styles.availRow}>
                 <View

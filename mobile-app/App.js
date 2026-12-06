@@ -62,6 +62,9 @@ import CustomerNotificationsScreen from './CustomerNotificationsScreen';
 import CustomerAccountSettingsScreen from './CustomerAccountSettingsScreen';
 import CustomerPrivacyScreen from './CustomerPrivacyScreen';
 import ChooseLocationScreen from './ChooseLocationScreen';
+import CustomerProfileViewScreen from './CustomerProfileViewScreen';
+import BlockedProvidersScreen from './BlockedProvidersScreen';
+import PendingBookingScreen from './PendingBookingScreen';
 const Stack = createNativeStackNavigator();
 
 export default function App() {
@@ -131,6 +134,9 @@ export default function App() {
         <Stack.Screen name="CustomerAccountSettings" component={CustomerAccountSettingsScreen} />
         <Stack.Screen name="CustomerPrivacy" component={CustomerPrivacyScreen} />
         <Stack.Screen name="ChooseLocation" component={ChooseLocationScreen} />
+        <Stack.Screen name="CustomerProfileView" component={CustomerProfileViewScreen} />
+        <Stack.Screen name="BlockedProviders" component={BlockedProvidersScreen} />
+        <Stack.Screen name="PendingBooking" component={PendingBookingScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

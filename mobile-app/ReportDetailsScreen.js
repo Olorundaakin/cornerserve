@@ -6,9 +6,9 @@ import {
   StyleSheet,
   ScrollView,
   Alert,
-  Linking,
 } from 'react-native';
-import { WEBSITE, PATHS, websiteIsSet } from './siteConfig';
+import { useReports, findReportIn } from './reports';
+import openWebPage from './openWebPage';
 
 const NAVY = '#102345';
 const ACCENT = '#0754B8';
@@ -20,65 +20,6 @@ const statusStyles = {
   'Under Review': { bg: '#fdf3d8', text: '#b8860b' },
   'Further Review Requested': { bg: '#fdf3d8', text: '#b8860b' },
   Resolved: { bg: '#e6f4ea', text: GREEN },
-};
-
-// Sample content for the design, not real CornerServe data.
-// In the real app each report, its complaint, evidence and updates come from the
-// support system. Every update has a date and a time.
-const sampleReports = {
-  'CS-RPT-00125': {
-    ticket: 'CS-RPT-00125',
-    issue: 'Poor Service Quality',
-    booking: 'Kitchen Sink Repair',
-    party: 'John Plumbing Services',
-    submitted: '17 November 2026',
-    status: 'Under Review',
-    complaint:
-      "I wasn't satisfied with the quality of the repair. The sink started leaking again shortly after the service was completed.",
-    evidence: 2,
-    updates: [
-      {
-        id: 'u1',
-        text: "Hello, we've received your complaint and are currently reviewing the details. We'll notify you when there's an update.",
-        when: '17 November 2026 · 10:42 AM',
-      },
-    ],
-  },
-  'CS-RPT-00120': {
-    ticket: 'CS-RPT-00120',
-    issue: 'Payment Problem',
-    booking: 'Bathroom Pipe Repair',
-    party: 'John Plumbing Services',
-    submitted: '14 November 2026',
-    status: 'Resolved',
-    complaint:
-      'I was charged twice for the same job. The second payment was taken a few minutes after the first.',
-    evidence: 1,
-    updates: [
-      {
-        id: 'u1',
-        text: "Hello, we've received your complaint and are checking your payment records.",
-        when: '14 November 2026 · 3:15 PM',
-      },
-      {
-        id: 'u2',
-        text: 'We reviewed your payment and the duplicate charge has been corrected. Please contact us if you have any questions.',
-        when: '16 November 2026 · 11:05 AM',
-      },
-    ],
-  },
-  'CS-RPT-00115': {
-    ticket: 'CS-RPT-00115',
-    issue: "Provider Didn't Show Up",
-    booking: 'House Cleaning',
-    party: 'Sarah Cleaning Services',
-    submitted: '10 November 2026',
-    status: 'Received',
-    complaint:
-      'The provider did not arrive at the agreed time and did not reply to my messages.',
-    evidence: 0,
-    updates: [],
-  },
 };
 
 const stageLabels = [
@@ -93,10 +34,15 @@ const stepsDone = { Received: 1, 'Under Review': 2, 'Further Review Requested': 
 
 // How to open this screen (My Reports does this):
 //   navigation.navigate('ReportDetails', { ticket: 'CS-RPT-00125', role: 'customer' })
+// The report comes from reports.js: one you sent from this phone, or one of the samples.
 export default function ReportDetailsScreen({ navigation, route }) {
   const params = route?.params ?? {};
   const role = params.role ?? 'customer';
-  const report = sampleReports[params.ticket] ?? sampleReports['CS-RPT-00125'];
+  const reportsState = useReports();
+  const report = findReportIn(reportsState, params.ticket);
+
+  // More information you added to this same ticket
+  const extra = reportsState.extra[report.ticket] ?? [];
 
   const done = stepsDone[report.status] ?? 2;
   const resolved = report.status === 'Resolved';
@@ -111,15 +57,8 @@ export default function ReportDetailsScreen({ navigation, route }) {
       role,
     });
 
-  const handleContact = () => {
-    if (!websiteIsSet()) {
-      Alert.alert('Contact Support', 'The website link has not been set up yet.');
-      return;
-    }
-    Linking.openURL(WEBSITE + PATHS.help).catch(() =>
-      Alert.alert('Contact Support', 'Sorry, this page could not be opened.')
-    );
-  };
+  // Opens the Contact page on the CornerServe website
+  const handleContact = () => openWebPage('contact');
 
   const handleMenu = () => {
     Alert.alert(report.ticket, null, [
@@ -163,10 +102,12 @@ export default function ReportDetailsScreen({ navigation, route }) {
             <Text style={styles.summaryKey}>Booking</Text>
             <Text style={styles.summaryValue}>{report.booking}</Text>
           </View>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryKey}>{role === 'provider' ? 'Customer' : 'Provider'}</Text>
-            <Text style={styles.summaryValue}>{report.party}</Text>
-          </View>
+          {!!report.party && (
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryKey}>{role === 'provider' ? 'Customer' : 'Provider'}</Text>
+              <Text style={styles.summaryValue}>{report.party}</Text>
+            </View>
+          )}
           <View style={styles.summaryRow}>
             <Text style={styles.summaryKey}>Submitted</Text>
             <Text style={styles.summaryValue}>{report.submitted}</Text>
@@ -196,6 +137,25 @@ export default function ReportDetailsScreen({ navigation, route }) {
               </View>
             ))}
           </ScrollView>
+        )}
+
+        {/* More information you added */}
+        {extra.length > 0 && (
+          <>
+            <Text style={styles.sectionLabel}>YOUR ADDITIONAL INFORMATION</Text>
+            {extra.map((e) => (
+              <View key={e.id} style={styles.extraCard}>
+                <Text style={styles.extraType}>{e.type}</Text>
+                {!!e.text && <Text style={styles.extraText}>{e.text}</Text>}
+                {e.files.map((f) => (
+                  <Text key={f.name} style={styles.fileLine}>
+                    📎 {f.name} · {f.size}
+                  </Text>
+                ))}
+                <Text style={styles.updateDate}>{e.when}</Text>
+              </View>
+            ))}
+          </>
         )}
 
         {/* Progress */}
@@ -427,6 +387,31 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: '#475569',
+  },
+
+  extraCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    padding: 16,
+    marginBottom: 12,
+  },
+  extraType: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: ACCENT,
+    marginBottom: 6,
+  },
+  fileLine: {
+    fontSize: 13,
+    color: ACCENT,
+    fontWeight: '600',
+    marginBottom: 6,
+  },
+  extraText: {
+    fontSize: 14,
+    color: '#333',
+    lineHeight: 21,
+    marginBottom: 8,
   },
 
   stepRow: {

@@ -7,11 +7,12 @@ import {
   StyleSheet,
   ScrollView,
 } from 'react-native';
-import { providers } from './providers';
+import { useLiveProviders } from './providers';
 import { useLocation } from './customerPrefs';
 import ModeSwitchButton from './ModeSwitchButton';
 import SearchBar from './SearchBar';
 import { useAccountMode, isOwnListing } from './accountMode';
+import { useBlocklist } from './blocklist';
 
 const NAVY = '#102345';
 const ACCENT = '#0754B8';
@@ -24,13 +25,15 @@ export default function CustomerHomeScreen({ navigation }) {
   const [query, setQuery] = useState('');
   const { city, state } = useLocation();
   const account = useAccountMode();
+  const blocklist = useBlocklist();
+  const providers = useLiveProviders();
 
   // The two nearest providers in the chosen city
   const nearby = Object.values(providers)
     .filter(
       (p) =>
         p.location.toLowerCase().startsWith(city.toLowerCase()) &&
-        !isOwnListing(account, p.id)
+        !isOwnListing(account, p.id) && !blocklist.providers.includes(p.id)
     )
     .sort((a, b) => parseFloat(a.distance) - parseFloat(b.distance))
     .slice(0, 2);
@@ -43,7 +46,7 @@ export default function CustomerHomeScreen({ navigation }) {
       : Object.values(providers).filter(
           (p) =>
             p.location.toLowerCase().startsWith(city.toLowerCase()) &&
-            !isOwnListing(account, p.id) &&
+            !isOwnListing(account, p.id) && !blocklist.providers.includes(p.id) &&
             (p.name.toLowerCase().includes(text) ||
               p.category.toLowerCase().includes(text) ||
               p.services.some((s) => s.name.toLowerCase().includes(text)))

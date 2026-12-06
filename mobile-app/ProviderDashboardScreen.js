@@ -14,8 +14,10 @@ import {
   declineRequest,
   jobTabFor,
 } from './journeyStore';
+import { useBlocklist } from './blocklist';
 import ModeSwitchButton from './ModeSwitchButton';
 import ProviderSetupCard from './ProviderSetupCard';
+import { useLiveProviders } from './providers';
 
 const NAVY = '#102345';
 const ACCENT = '#0754B8';
@@ -28,7 +30,11 @@ export default function ProviderDashboardScreen({ navigation }) {
 
   // Everything on this screen comes from journeyStore.js, so it changes as soon as a
   // request arrives, a quotation is accepted or a job moves forward.
-  const { requests, requestOrder } = useJourney();
+  const { requests, requestOrder: allIds } = useJourney();
+  const blocklist = useBlocklist();
+  // Requests from customers you blocked are not shown
+  const requestOrder = allIds.filter((id) => !blocklist.customers.includes(id));
+  const john = useLiveProviders().john;
   const all = requestOrder.map((id) => requests[id]);
 
   const newRequests = all.filter((r) => r.status === 'new');
@@ -43,7 +49,7 @@ export default function ProviderDashboardScreen({ navigation }) {
     { label: 'Active Jobs', value: String(activeJobs.length) },
     // 24 is sample history for the design; finished jobs are added on top
     { label: 'Completed Jobs', value: String(24 + completedCount) },
-    { label: 'Average Rating', value: '4.8 ⭐' },
+    { label: 'Average Rating', value: `${john.rating} ⭐` },
   ];
 
   const handleDecline = (request) => {

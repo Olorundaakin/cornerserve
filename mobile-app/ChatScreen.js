@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { customerConversations } from './conversations';
 import { useJourney, formatNaira } from './journeyStore';
+import { blockProvider } from './blocklist';
 
 const NAVY = '#102345';
 const ACCENT = '#0754B8';
@@ -130,6 +131,38 @@ export default function ChatScreen({ navigation, route }) {
   const openReport = (presetIssue) =>
     navigation.navigate('ReportProblem', { ...conversation.report, presetIssue });
 
+  // Block User: not allowed while a request or booking with John is still open
+  const handleBlock = () => {
+    const request = requests.sarah;
+    const openWithJohn =
+      conversationId === 'john' &&
+      (request.status === 'new' ||
+        request.status === 'quoted' ||
+        (request.status === 'accepted' && !request.paid));
+    if (openWithJohn) {
+      Alert.alert(
+        "You can't block them yet",
+        'You have a request or booking with this provider that is still open. Finish or cancel it first.'
+      );
+      return;
+    }
+    Alert.alert(
+      `Block ${conversation.name}?`,
+      "They won't be able to message you, and they won't appear in your search. You can unblock them anytime in Blocked Providers.",
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Block',
+          style: 'destructive',
+          onPress: () => {
+            blockProvider(conversationId);
+            navigation.navigate('BlockedProviders');
+          },
+        },
+      ]
+    );
+  };
+
   const handleMoreOptions = () => {
     Alert.alert(
       'More Options',
@@ -140,7 +173,7 @@ export default function ChatScreen({ navigation, route }) {
           style: 'destructive',
           onPress: () => openReport('Inappropriate behaviour'),
         },
-        { text: 'Block User', style: 'destructive', onPress: () => {} },
+        { text: 'Block User', style: 'destructive', onPress: handleBlock },
         { text: 'Report a Problem', onPress: () => openReport() },
         { text: 'Cancel', style: 'cancel' },
       ]

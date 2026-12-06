@@ -12,6 +12,8 @@ import {
   Linking,
 } from 'react-native';
 import { providerConversations } from './conversations';
+import { useJourney } from './journeyStore';
+import { blockCustomer } from './blocklist';
 
 const quickReplies = [
   "I'm on my way",
@@ -24,9 +26,14 @@ const quickReplies = [
 //   navigation.navigate('ProviderChat', { conversationId: 'michael' })
 // Only the name, the messages, the request or job details and the status change.
 export default function ProviderChatScreen({ navigation, route }) {
-  const conversation =
-    providerConversations[route?.params?.conversationId] ?? providerConversations.sarah;
+  const conversationId = providerConversations[route?.params?.conversationId]
+    ? route.params.conversationId
+    : 'sarah';
+  const conversation = providerConversations[conversationId];
   const ctx = conversation.context;
+
+  // Used to check whether a request or job with this customer is still open
+  const { requests } = useJourney();
 
   const [messages, setMessages] = useState(conversation.messages);
   const [inputText, setInputText] = useState('');
@@ -57,6 +64,38 @@ export default function ProviderChatScreen({ navigation, route }) {
   const openReport = (presetIssue) =>
     navigation.navigate('ReportProblem', { ...conversation.report, presetIssue });
 
+  // Block User: not allowed while this customer's request or job is still open
+  const handleBlock = () => {
+    const request = requests[conversationId];
+    const open =
+      request &&
+      (request.status === 'new' ||
+        request.status === 'quoted' ||
+        (request.status === 'accepted' && !request.paid));
+    if (open) {
+      Alert.alert(
+        "You can't block them yet",
+        'This customer has a request or booking with you that is still open. Finish or decline it first.'
+      );
+      return;
+    }
+    Alert.alert(
+      `Block ${conversation.name}?`,
+      'They will no longer be able to message you or send you requests. You can unblock them anytime in Blocked Customers.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Block',
+          style: 'destructive',
+          onPress: () => {
+            blockCustomer(conversationId);
+            navigation.navigate('BlockedCustomers');
+          },
+        },
+      ]
+    );
+  };
+
   const handleMoreOptions = () => {
     Alert.alert(
       'More Options',
@@ -67,7 +106,7 @@ export default function ProviderChatScreen({ navigation, route }) {
           style: 'destructive',
           onPress: () => openReport('Inappropriate behaviour'),
         },
-        { text: 'Block User', style: 'destructive', onPress: () => {} },
+        { text: 'Block User', style: 'destructive', onPress: handleBlock },
         { text: 'Report a Problem', onPress: () => openReport() },
         { text: 'Cancel', style: 'cancel' },
       ]

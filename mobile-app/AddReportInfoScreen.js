@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { addReportInfo } from './reports';
 
 const NAVY = '#102345';
 const ACCENT = '#0754B8';
@@ -37,7 +38,8 @@ const kinds = {
 //   navigation.navigate('AddReportInfo', {
 //     ticket: 'CS-RPT-00125', issue: 'Poor Service Quality', status: 'Under Review', role,
 //   })
-// Extra information is added to the SAME ticket. It never creates a new complaint.
+// Extra information is added to the SAME ticket (saved in reports.js). It never creates
+// a new complaint.
 export default function AddReportInfoScreen({ navigation, route }) {
   const params = route?.params ?? {};
   const ticket = params.ticket ?? 'CS-RPT-00125';
@@ -93,21 +95,26 @@ export default function AddReportInfoScreen({ navigation, route }) {
       Alert.alert('Please wait', 'Your files are still uploading.');
       return;
     }
-    // Real submission adds this to the existing ticket. No new ticket is created.
+
     const hasText = details.trim() !== '';
     const hasFiles = files.length > 0;
+    const submissionType =
+      hasText && hasFiles
+        ? 'Additional Details & Evidence'
+        : hasFiles
+        ? 'Additional Evidence'
+        : 'Additional Details';
+
+    // Saved on the SAME ticket. No new ticket is created.
+    addReportInfo(ticket, { text: details.trim(), submissionType, files });
+
     navigation.replace('SupportConfirmation', {
       variant: 'info',
       ticket,
       issue,
       status,
       role: params.role,
-      submissionType:
-        hasText && hasFiles
-          ? 'Additional Details & Evidence'
-          : hasFiles
-          ? 'Additional Evidence'
-          : 'Additional Details',
+      submissionType,
     });
   };
 

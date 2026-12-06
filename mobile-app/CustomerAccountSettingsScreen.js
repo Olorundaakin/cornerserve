@@ -17,6 +17,7 @@ const securityItems = [
   { icon: '🔑', label: 'Change Password', route: 'ChangePassword' },
   { icon: '🛡️', label: 'Login & Security', route: 'LoginSecurity' },
   { icon: '🔒', label: 'Privacy Settings', route: 'CustomerPrivacy' },
+  { icon: '🚫', label: 'Blocked Providers', route: 'BlockedProviders' },
 ];
 
 export default function CustomerAccountSettingsScreen({ navigation }) {

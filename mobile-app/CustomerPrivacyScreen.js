@@ -81,8 +81,13 @@ export default function CustomerPrivacyScreen({ navigation }) {
 
         {/* What providers see */}
         <Text style={styles.sectionLabel}>WHAT PROVIDERS CAN SEE</Text>
+        <Text style={styles.seeNote}>
+          Only providers you send a request to can see this, while it is open and for 30 days after.
+        </Text>
         <View style={styles.card}>
-          <Text style={styles.seeRow}>✓  Your name and general area</Text>
+          <Text style={styles.seeRow}>✓  Your name, profile picture and general area</Text>
+          <Text style={styles.seeRow}>✓  When you joined and how many bookings you have completed</Text>
+          <Text style={styles.seeRow}>✓  A Phone Verified badge, if your phone is verified</Text>
           <Text style={styles.seeRow}>✓  Your exact address, only after you confirm a booking</Text>
           <Text style={styles.seeRow}>✗  Your phone number and email stay private</Text>
         </View>
@@ -167,6 +172,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     marginBottom: 24,
   },
+  seeNote: { fontSize: 12, color: '#64748B', lineHeight: 18, marginTop: -4, marginBottom: 10 },
   seeRow: { fontSize: 14, color: '#444', lineHeight: 20, paddingVertical: 8 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14 },
   rowDivider: { borderBottomWidth: 1, borderBottomColor: '#CBD5E1' },

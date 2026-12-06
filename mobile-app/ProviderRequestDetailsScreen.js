@@ -8,9 +8,11 @@ import {
   Alert,
 } from 'react-native';
 import { useJourney, declineRequest, formatNaira } from './journeyStore';
+import openWebPage from './openWebPage';
 
 const NAVY = '#102345';
 const DECLINE_RED = '#DC4545';
+const ACCENT_BLUE = '#0754B8';
 
 // Sample content for the design, not real CornerServe data.
 const customerVerified = true;
@@ -41,7 +43,7 @@ export default function ProviderRequestDetailsScreen({ navigation, route }) {
             date: request.date,
           }),
       },
-      { text: 'Get Help', onPress: () => {} },
+      { text: 'Get Help', onPress: () => openWebPage('help') },
       { text: 'Cancel', style: 'cancel' },
     ]);
   };
@@ -88,7 +90,11 @@ export default function ProviderRequestDetailsScreen({ navigation, route }) {
       >
 
         {/* Customer card */}
-        <View style={styles.customerCard}>
+        <TouchableOpacity
+          style={styles.customerCard}
+          activeOpacity={0.8}
+          onPress={() => navigation.navigate('CustomerProfileView', { customerId: request.id })}
+        >
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{getInitials(request.customer)}</Text>
           </View>
@@ -98,11 +104,12 @@ export default function ProviderRequestDetailsScreen({ navigation, route }) {
             <Text style={styles.customerLocation}>📍 {request.location}</Text>
             {customerVerified && (
               <View style={styles.verifiedBadge}>
-                <Text style={styles.verifiedText}>✓ Verified Customer</Text>
+                <Text style={styles.verifiedText}>✓ Phone Verified</Text>
               </View>
             )}
           </View>
-        </View>
+          <Text style={styles.cardChevron}>›</Text>
+        </TouchableOpacity>
 
         {/* Service information */}
         <Text style={styles.sectionLabel}>SERVICE INFORMATION</Text>
@@ -298,6 +305,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: '#1e8e3e',
+  },
+
+  cardChevron: {
+    fontSize: 28,
+    color: ACCENT_BLUE,
+    marginLeft: 8,
   },
 
   sectionLabel: {

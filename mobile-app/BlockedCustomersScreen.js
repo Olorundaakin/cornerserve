@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -7,20 +7,20 @@ import {
   ScrollView,
   Alert,
 } from 'react-native';
+import { customers } from './customers';
+import { useBlocklist, unblockCustomer } from './blocklist';
 
 const NAVY = '#102345';
 const ACCENT = '#0754B8';
 const MUTED = '#58677D';
 
-// Sample content for the design, not real CornerServe data.
-const initialBlocked = [
-  { id: '1', name: 'Sarah Johnson', initials: 'SJ', date: '12 November 2026' },
-  { id: '2', name: 'Michael Ade', initials: 'MA', date: '10 November 2026' },
-  { id: '3', name: 'David James', initials: 'DJ', date: '8 November 2026' },
-];
-
 export default function BlockedCustomersScreen({ navigation }) {
-  const [blocked, setBlocked] = useState(initialBlocked);
+  // The list comes from the customers you blocked in a chat or on a customer's profile
+  const blocklist = useBlocklist();
+  const blocked = blocklist.customers
+    .map((id) => customers[id])
+    .filter(Boolean)
+    .map((c) => ({ ...c, date: blocklist.blockedOn['customer:' + c.id] }));
 
   const handleUnblock = (customer) => {
     Alert.alert(
@@ -30,7 +30,7 @@ export default function BlockedCustomersScreen({ navigation }) {
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Unblock Customer',
-          onPress: () => setBlocked((prev) => prev.filter((c) => c.id !== customer.id)),
+          onPress: () => unblockCustomer(customer.id),
         },
       ]
     );

@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { useJourney, customerTrackerStep, formatNaira } from './journeyStore';
 import { johnIdentityApproved } from './providerFlags';
+import openWebPage from './openWebPage';
 
 const NAVY = '#102345';
 const ACCENT = '#0754B8';
@@ -65,7 +66,7 @@ export default function BookingDetailsScreen({ navigation }) {
             party: 'John Plumbing Services',
           }),
       },
-      { text: 'Get Help', onPress: () => {} },
+      { text: 'Get Help', onPress: () => openWebPage('customerHelp') },
       { text: 'Cancel', style: 'cancel' },
     ]);
   };

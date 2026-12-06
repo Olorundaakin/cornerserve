@@ -14,6 +14,7 @@ import {
   requestTabFor,
   formatNaira,
 } from './journeyStore';
+import { useBlocklist } from './blocklist';
 
 const NAVY = '#102345';
 const ACCENT = '#0754B8';
@@ -49,7 +50,10 @@ export default function ProviderRequestsScreen({ navigation }) {
 
   // The requests live in journeyStore.js, so they stay in sync with the
   // Send Quotation, Jobs and Job Details screens (and the customer's screens).
-  const { requests, requestOrder } = useJourney();
+  const { requests, requestOrder: allIds } = useJourney();
+  const blocklist = useBlocklist();
+  // Requests from customers you blocked are not shown
+  const requestOrder = allIds.filter((id) => !blocklist.customers.includes(id));
 
   const handleDecline = (request) => {
     Alert.alert(

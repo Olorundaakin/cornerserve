@@ -178,7 +178,13 @@ export default function BookingsScreen({ navigation }) {
               <TouchableOpacity
                 style={styles.primaryButton}
                 onPress={() =>
-                  Alert.alert('Booking Details', 'Full details for this booking coming soon.')
+                  navigation.navigate('PendingBooking', {
+                    providerId: 'sarahCleaning',
+                    service: 'House Cleaning',
+                    date: 'Tomorrow, 10:00 AM',
+                    location: 'Akure, Ondo State',
+                    price: 'From ₦8,000',
+                  })
                 }
               >
                 <Text style={styles.primaryButtonText}>View Details</Text>

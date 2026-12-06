@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import AddRoleCard from './AddRoleCard';
 import openWebPage from './openWebPage';
+import { useLiveProviders } from './providers';
 
 const NAVY = '#102345';
 const ACCENT = '#0754B8';
@@ -49,6 +50,13 @@ const accountItems = [
 ];
 
 export default function ProviderMyProfileScreen({ navigation }) {
+
+  // John's rating and review count include the reviews customers leave in the app
+  const john = useLiveProviders().john;
+  const liveStats = [
+    { value: '24', label: 'Completed Jobs' },
+    { value: String(john.reviewCount), label: 'Customer Reviews' },
+  ];
 
   const comingSoon = (title) =>
     Alert.alert(title, 'This screen is coming soon.');
@@ -111,7 +119,7 @@ export default function ProviderMyProfileScreen({ navigation }) {
           </View>
           <Text style={styles.businessName}>John Plumbing Services</Text>
           <Text style={styles.businessType}>Plumbing & Maintenance</Text>
-          <Text style={styles.detailText}>⭐ 4.8 (24 reviews)</Text>
+          <Text style={styles.detailText}>⭐ {john.rating} ({john.reviewCount} reviews)</Text>
           <Text style={styles.detailText}>📍 Akure, Ondo State</Text>
 
           {identityApproved && (
@@ -140,15 +148,29 @@ export default function ProviderMyProfileScreen({ navigation }) {
         {/* Performance */}
         <Text style={styles.sectionLabel}>BUSINESS OVERVIEW</Text>
         <View style={styles.statsRow}>
-          {stats.map((s) => (
-            <View key={s.label} style={styles.statCard}>
-              <Text style={styles.statValue}>{s.value}</Text>
-              <Text style={styles.statLabel}>{s.label}</Text>
-            </View>
-          ))}
+          {liveStats.map((s) => {
+            // The reviews card opens the public profile, where the reviews are listed
+            const isReviews = s.label === 'Customer Reviews';
+            return (
+              <TouchableOpacity
+                key={s.label}
+                style={styles.statCard}
+                activeOpacity={isReviews ? 0.7 : 1}
+                onPress={
+                  isReviews
+                    ? () =>
+                        navigation.navigate('ProviderProfile', { providerId: 'john', preview: true })
+                    : undefined
+                }
+              >
+                <Text style={styles.statValue}>{s.value}</Text>
+                <Text style={styles.statLabel}>{isReviews ? 'Customer Reviews →' : s.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
         <View style={styles.ratingCard}>
-          <Text style={styles.statValue}>4.8 ⭐</Text>
+          <Text style={styles.statValue}>{john.rating} ⭐</Text>
           <Text style={styles.statLabel}>Average Rating</Text>
         </View>
 
